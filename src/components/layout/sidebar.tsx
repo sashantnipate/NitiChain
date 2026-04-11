@@ -2,17 +2,25 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Landmark, WalletCards, Blocks, Fingerprint } from "lucide-react";
+import { 
+  LayoutDashboard, 
+  Search, 
+  Store, 
+  History, 
+  UserCircle, 
+  Blocks 
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function Sidebar({ isCollapsed }: { isCollapsed: boolean }) {
   const pathname = usePathname();
 
   const navItems = [
-    { href: "/", icon: Landmark, label: "Schemes" },
-    { href: "/subsidies", icon: WalletCards, label: "Subsidies" },
-    { href: "/ledger", icon: Blocks, label: "Ledger" },
-    { href: "/data", icon: Fingerprint, label: "Profile" },
+    { href: "/", icon: LayoutDashboard, label: "Home" },
+    { href: "/subsidies", icon: Search, label: "Explore Subsidies" },
+    { href: "/agents", icon: Store, label: "Merchant Network" }, // 🚀 Fixed Icon
+    { href: "/ledger", icon: History, label: "Transaction History" },
+    { href: "/data", icon: UserCircle, label: "Citizen Profile" },
   ];
 
   return (
@@ -22,16 +30,20 @@ export function Sidebar({ isCollapsed }: { isCollapsed: boolean }) {
     )}>
       {/* Brand Section */}
       <div className="h-16 flex items-center px-6 border-b border-border shrink-0">
-        {!isCollapsed && (
-          <span className="font-bold text-xl tracking-tight text-foreground">
-            NitiChain
-          </span>
+        {!isCollapsed ? (
+          <div className="flex items-center gap-2">
+            <Blocks className="h-6 w-6 text-primary" />
+            <span className="font-bold text-xl tracking-tight text-foreground">
+              NitiChain
+            </span>
+          </div>
+        ) : (
+          <Blocks className="h-6 w-6 text-primary mx-auto" />
         )}
-        {isCollapsed && <Blocks className="h-6 w-6 text-primary mx-auto" />}
       </div>
 
       {/* Navigation */}
-      <nav className="p-4 flex flex-col gap-2 flex-1">
+      <nav className="p-4 flex flex-col gap-2 flex-1 pt-6">
         {navItems.map((item) => {
           const isActive = pathname === item.href;
           return (
@@ -39,7 +51,7 @@ export function Sidebar({ isCollapsed }: { isCollapsed: boolean }) {
               key={item.href} 
               href={item.href}
               className={cn(
-                "flex items-center h-11 px-3 rounded-md transition-all",
+                "flex items-center h-11 px-3 rounded-md transition-all group",
                 isCollapsed ? "justify-center" : "justify-start",
                 isActive 
                   ? "bg-primary text-primary-foreground shadow-sm" 
@@ -47,11 +59,13 @@ export function Sidebar({ isCollapsed }: { isCollapsed: boolean }) {
               )}
             >
               <item.icon className={cn(
-                "h-5 w-5", 
+                "h-5 w-5 shrink-0", 
                 !isCollapsed && "mr-3",
-                isActive ? "text-primary-foreground" : ""
+                isActive ? "text-primary-foreground" : "group-hover:text-foreground"
               )} />
-              {!isCollapsed && <span className="text-base font-medium">{item.label}</span>}
+              {!isCollapsed && (
+                <span className="text-sm font-medium">{item.label}</span>
+              )}
             </Link>
           );
         })}
