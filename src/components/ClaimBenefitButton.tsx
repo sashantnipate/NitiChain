@@ -37,6 +37,14 @@ export default function ClaimBenefitButton({
   const [errorDetails, setErrorDetails] = useState<string | null>(null);
   const [showError, setShowError] = useState(false);
 
+  // 🚀 FIX: Create a helper to safely access window.ethereum
+  const getEthereum = () => {
+    if (typeof window !== "undefined") {
+      return (window as any).ethereum;
+    }
+    return null;
+  };
+
   const getPeriodId = () => {
     const now = new Date();
     return now.getFullYear() * 100 + (now.getMonth() + 1);
@@ -44,11 +52,12 @@ export default function ClaimBenefitButton({
 
   useEffect(() => {
     const checkStatus = async () => {
-      if (!window.ethereum) return;
+      const ethereum = getEthereum();
+      if (!ethereum) return;
       if (!isVerified || !aadhaarNumber || !contractAddress || contractAddress === "0x") return;
 
       try {
-        const provider = new ethers.BrowserProvider(window.ethereum as any);
+        const provider = new ethers.BrowserProvider(ethereum);
         const contractBytecode = await provider.getCode(contractAddress);
         
         if (contractBytecode === "0x") return;
@@ -83,10 +92,10 @@ export default function ClaimBenefitButton({
   }, [contractAddress, isVerified, aadhaarNumber]);
 
   const handleClaim = async () => {
+    const ethereum = getEthereum();
     if (!isVerified || !aadhaarNumber) return toast.error("Identity Verification Required.");
-    if (!window.ethereum) return toast.error("MetaMask not found.");
+    if (!ethereum) return toast.error("MetaMask not found.");
 
-    // Fallback logic so DB never crashes if tokenSymbol is empty string
     const safeTokenSymbol = tokenSymbol || "TOKEN";
     const safeAmount = benefitAmount || "0";
 
@@ -95,13 +104,12 @@ export default function ClaimBenefitButton({
     setErrorDetails(null);
 
     try {
-      const provider = new ethers.BrowserProvider(window.ethereum as any);
+      const provider = new ethers.BrowserProvider(ethereum);
       
-      // GUARD: Force Sepolia to avoid -32603 Network Errors
       const network = await provider.getNetwork();
       if (network.chainId !== 11155111n) {
         toast.loading("Switching to Sepolia...", { id: toastId });
-        await (window.ethereum as any).request({
+        await ethereum.request({
           method: 'wallet_switchEthereumChain',
           params: [{ chainId: '0xaa36a7' }],
         });
@@ -131,13 +139,11 @@ export default function ClaimBenefitButton({
       const receipt = await tx.wait();
 
       if (receipt.status === 1) {
-        // 1. INSTANTLY LOCK UI
         setAlreadyClaimed(true);
         toast.success("Benefit Claimed on Blockchain!", { id: toastId });
 
-        // 2. 🚀 AUTO-IMPORT TOKEN TO METAMASK (HAPPENS FIRST!) 🚀
         try {
-          await (window.ethereum as any).request({
+          await ethereum.request({
             method: 'wallet_watchAsset',
             params: {
               type: 'ERC20', 
@@ -153,7 +159,6 @@ export default function ClaimBenefitButton({
           console.log("User declined token import.", watchError);
         }
 
-        // 3. 🛡️ ISOLATED DB SAVE (If it fails, it won't break the UI anymore)
         try {
           toast.loading("Syncing to NitiChain Database...", { id: "db-sync" });
           await recordSecureTransaction({
@@ -257,7 +262,7 @@ export default function ClaimBenefitButton({
       {isVerified && !errorDetails && (
         <p className="flex items-center justify-center gap-1 text-[10px] uppercase tracking-widest text-muted-foreground">
           <AlertCircle className="h-3 w-3" /> 
-          Verified ID: [ID Omitted]
+          Verified On-Chain ID: [Aadhaar Redacted]
         </p>
       )}
     </div>

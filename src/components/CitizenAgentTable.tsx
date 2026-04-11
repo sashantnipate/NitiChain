@@ -37,12 +37,13 @@ export default function CitizenAgentTable({ agents }: { agents: any[] }) {
 
   // 3. MetaMask Transaction Logic
   const handlePayment = async (agent: any) => {
-    if (!window.ethereum) return toast.error("Please install MetaMask");
+    const { ethereum } = window as any;
+    if (!ethereum) return toast.error("Please install MetaMask");
 
     const toastId = toast.loading(`Preparing payment for ${agent.name}...`);
     
     try {
-      const provider = new ethers.BrowserProvider(window.ethereum as any);
+      const provider = new ethers.BrowserProvider(ethereum as any);
       const signer = await provider.getSigner();
       
       const contract = new ethers.Contract(
