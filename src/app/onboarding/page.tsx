@@ -14,34 +14,32 @@ import { toast } from "sonner";
 
 import { completeOnboarding } from '@/lib/actions/user.actions';
 
-export default function OnboardingPage() {
+export default function OnboardingForm() {
   const { user, isLoaded } = useUser();
   const router = useRouter();
   
   const [wallet, setWallet] = React.useState('');
   const [fullName, setFullName] = React.useState('');
+  // 🚀 FIX: Added state for gender and aadhaar
+  const [gender, setGender] = React.useState('');
+  const [aadhaar, setAadhaar] = React.useState('');
   const [isWalletLocked, setIsWalletLocked] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [coords, setCoords] = React.useState({ lat: 0, lng: 0 });
   const [displayAddress, setDisplayAddress] = React.useState('');
 
-  // Auto-retrieve data from Clerk and lock wallet if present
   React.useEffect(() => {
     if (isLoaded && user) {
-      if (user.fullName) {
-        setFullName(user.fullName);
-      }
+      if (user.fullName) setFullName(user.fullName);
       if (user.primaryWeb3Wallet?.web3Wallet) {
         setWallet(user.primaryWeb3Wallet.web3Wallet);
-        setIsWalletLocked(true); // Lock the wallet so the user can't change it
+        setIsWalletLocked(true);
       }
     }
   }, [isLoaded, user]);
 
-  // 1. MetaMask Connection
   const connectWallet = async () => {
     if (isWalletLocked) return;
-
     if (typeof window !== "undefined" && window.ethereum) {
       try {
         const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
@@ -55,38 +53,35 @@ export default function OnboardingPage() {
     }
   };
 
-  // 2. Browser Location Sharing (GPS)
   const handleShareLocation = () => {
-    if (!navigator.geolocation) {
-      return toast.error("Geolocation is not supported by your browser");
-    }
+    if (!navigator.geolocation) return toast.error("Geolocation is not supported");
 
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
         toast.success("GPS Coordinates Captured");
       },
-      () => {
-        toast.error("Location access denied. Please enable GPS.");
-      }
+      () => toast.error("Location access denied. Please enable GPS.")
     );
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     
+    // 🚀 Extra validation before sending
     if (!wallet) return toast.error("Connect your MetaMask wallet first");
     if (coords.lat === 0) return toast.error("Please share your GPS location");
+    if (!gender) return toast.error("Please select a gender");
+    if (!aadhaar) return toast.error("Please enter your Aadhaar number");
 
     setLoading(true);
-    const formData = new FormData(e.currentTarget);
 
     const result = await completeOnboarding({
       clerkId: user?.id as string,
       walletAddress: wallet,
       fullName: fullName,
-      aadhaarNumber: formData.get('aadhaar') as string,
-      gender: formData.get('gender') as string,
+      aadhaarNumber: aadhaar, // Using state directly
+      gender: gender,         // Using state directly
       displayAddress: displayAddress,
       lat: coords.lat,
       lng: coords.lng
@@ -102,7 +97,6 @@ export default function OnboardingPage() {
   };
 
   return (
-    // Flex utilities added here to perfectly center the card on the screen
     <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50/50">
       <Card className="w-full max-w-2xl border-none shadow-xl bg-white">
         <CardHeader>
@@ -135,11 +129,6 @@ export default function OnboardingPage() {
                   </Button>
                 )}
               </div>
-              {isWalletLocked && (
-                <p className="text-xs text-muted-foreground">
-                  Your wallet address was automatically retrieved and locked for security.
-                </p>
-              )}
             </div>
 
             {/* Personal Details */}
@@ -148,7 +137,6 @@ export default function OnboardingPage() {
                 <Label htmlFor="fullName">Full Name</Label>
                 <Input 
                   id="fullName" 
-                  name="fullName" 
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Official Full Name" 
@@ -157,7 +145,8 @@ export default function OnboardingPage() {
               </div>
               <div className="space-y-2">
                 <Label>Gender</Label>
-                <Select name="gender" required>
+                {/* 🚀 FIX: Connect onValueChange to React State */}
+                <Select value={gender} onValueChange={setGender} required>
                   <SelectTrigger>
                     <SelectValue placeholder="Select Gender" />
                   </SelectTrigger>
@@ -174,7 +163,8 @@ export default function OnboardingPage() {
               <Label htmlFor="aadhaar">Government ID Number</Label>
               <Input 
                 id="aadhaar" 
-                name="aadhaar" 
+                value={aadhaar}
+                onChange={(e) => setAadhaar(e.target.value)}
                 placeholder="[ID Redacted]" 
                 minLength={12} 
                 maxLength={12} 
@@ -201,11 +191,6 @@ export default function OnboardingPage() {
               >
                 <span>📍</span> {coords.lat !== 0 ? "Location Verified" : "Pin Current GPS Location"}
               </Button>
-              {coords.lat !== 0 && (
-                <p className="text-[10px] text-muted-foreground text-center">
-                  Coordinates: {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}
-                </p>
-              )}
             </div>
 
           </CardContent>
