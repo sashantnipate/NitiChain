@@ -167,7 +167,6 @@ export default async function SchemeDetailsPage({ params }: { params: Promise<{ 
                   <ClaimBenefitButton 
                     contractAddress={scheme.contractAddress} 
                     isVerified={true}
-                    // 🚀 FIX 2: Safely pass the parameters using fallback empty strings so it doesn't crash
                     aadhaarNumber={mongoUser?.aadhaarNumber || ""} 
                     schemeId={scheme._id.toString()}
                     citizenClerkId={userId!}
