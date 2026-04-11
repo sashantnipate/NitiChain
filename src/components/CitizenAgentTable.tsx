@@ -20,16 +20,16 @@ export default function CitizenAgentTable({ agents }: { agents: any[] }) {
   const [searchTerm, setSearchTerm] = useState("");
   const [tokenFilter, setTokenFilter] = useState("ALL");
 
-  // 1. Logic to get unique tokens for the filter dropdown
+  // 1. Explicitly cast as string[] to prevent TypeScript mapping errors
   const uniqueTokens = useMemo(() => {
-    return Array.from(new Set(agents.map(a => a.schemeId?.tokenSymbol).filter(Boolean)));
+    return Array.from(new Set(agents.map(a => a.schemeId?.tokenSymbol).filter(Boolean))) as string[];
   }, [agents]);
 
   // 2. Filter Logic
   const filteredData = useMemo(() => {
     return agents.filter(a => {
       const matchesSearch = a.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                           a.schemeId?.title.toLowerCase().includes(searchTerm.toLowerCase());
+                            a.schemeId?.title.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesToken = tokenFilter === "ALL" || a.schemeId?.tokenSymbol === tokenFilter;
       return matchesSearch && matchesToken;
     });
@@ -40,10 +40,27 @@ export default function CitizenAgentTable({ agents }: { agents: any[] }) {
     const { ethereum } = window as any;
     if (!ethereum) return toast.error("Please install MetaMask");
 
+    // Safety check before initiating ethers
+    if (!agent.schemeId?.contractAddress) {
+      return toast.error("Invalid Merchant: Missing Scheme Contract Address.");
+    }
+
     const toastId = toast.loading(`Preparing payment for ${agent.name}...`);
     
     try {
-      const provider = new ethers.BrowserProvider(ethereum as any);
+      const provider = new ethers.BrowserProvider(ethereum);
+      
+      // 🚀 NETWORK GUARD: Force Sepolia before payment
+      const network = await provider.getNetwork();
+      if (network.chainId !== 11155111n) {
+        toast.loading("Switching to Sepolia...", { id: toastId });
+        await ethereum.request({
+          method: 'wallet_switchEthereumChain',
+          params: [{ chainId: '0xaa36a7' }],
+        });
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      }
+
       const signer = await provider.getSigner();
       
       const contract = new ethers.Contract(
@@ -52,13 +69,14 @@ export default function CitizenAgentTable({ agents }: { agents: any[] }) {
         signer
       );
 
-      // Ask user for amount (You can later replace this with a Modal)
+      // Ask user for amount
       const amount = window.prompt(`Enter amount of ${agent.schemeId.tokenSymbol} to pay:`);
       if (!amount || isNaN(Number(amount))) {
           toast.dismiss(toastId);
           return;
       }
 
+      toast.loading("Please approve transaction in MetaMask...", { id: toastId });
       const tx = await contract.transfer(agent.walletAddress, ethers.parseUnits(amount, 18));
       
       toast.loading("Transaction pending on-chain...", { id: toastId });
@@ -67,7 +85,13 @@ export default function CitizenAgentTable({ agents }: { agents: any[] }) {
       toast.success("Payment Successful!", { id: toastId });
     } catch (error: any) {
       console.error(error);
-      toast.error(error.reason || "Transaction failed", { id: toastId });
+      
+      // Better error formatting
+      let errorMsg = error.reason || "Transaction failed or cancelled.";
+      if (error.code === "ACTION_REJECTED" || error.code === 4001) errorMsg = "Transaction cancelled.";
+      if (error.message?.includes("insufficient funds")) errorMsg = "Insufficient token balance.";
+
+      toast.error(errorMsg, { id: toastId });
     }
   };
 
