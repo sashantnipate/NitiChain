@@ -1,28 +1,32 @@
-import { auth } from "@clerk/nextjs/server";
-import { redirect } from "next/navigation";
+'use client';
+
+import { useState } from "react";
+
+
 import { Sidebar } from "@/components/layout/sidebar";
 import { Header } from "@/components/layout/header";
+import { cn } from "@/lib/utils";
 
-export default async function CitizenLayout({
+export default function CitizenLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const { userId } = await auth();
-
-  if (!userId) {
-    redirect("/sign-in");
-  }
+  // 1. Define the state that was missing
+  const [isCollapsed, setIsCollapsed] = useState(false);
 
   return (
     <div className="flex min-h-screen">
-      {/* Sidebar - Desktop */}
+      {/* 2. Sidebar - Receives the state */}
       <div className="hidden md:flex">
-        <Sidebar />
+        <Sidebar isCollapsed={isCollapsed} />
       </div>
 
-      <div className="flex-1 flex flex-col min-w-0">
-        <Header />
+      <div className="flex-1 flex flex-col min-w-0 bg-background transition-all duration-300">
+        {/* 3. Header - Receives the toggle function */}
+        <Header onToggleSidebar={() => setIsCollapsed(!isCollapsed)} />
+        
+        {/* Main Content Area */}
         <main className="flex-1 p-4 md:p-8 overflow-y-auto">
           {children}
         </main>

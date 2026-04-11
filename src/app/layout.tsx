@@ -1,49 +1,44 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Inter } from "next/font/google";
+import { Outfit, Fira_Code } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import { ClerkProvider } from "@clerk/nextjs";
-import { auth } from "@clerk/nextjs/server";
 
-// Import your newly created components
-import { Header } from "@/components/layout/header";
-import { Sidebar } from "@/components/layout/sidebar";
-
-const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const fontSans = Outfit({
   subsets: ["latin"],
+  variable: "--font-sans",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const fontMono = Fira_Code({
   subsets: ["latin"],
+  variable: "--font-mono",
 });
 
 export const metadata: Metadata = {
-  title: "Anti-Corruption Portal",
-  description: "Blockchain based Anti-Corruption Portal",
+  title: "NitiChain | Anti-Corruption Portal",
+  description: "Blockchain based transparency and benefit management",
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const { userId } = await auth();
-
   return (
-    <html
-      lang="en"
-      className={cn("h-full", "antialiased", geistSans.variable, geistMono.variable, "font-sans", inter.variable)}
-    >
-
-      <body className="min-h-full bg-background text-foreground">
-        <ClerkProvider>
+    <ClerkProvider>
+      <html
+        lang="en"
+        className={cn(
+          "h-full antialiased",
+          fontSans.variable,
+          fontMono.variable
+        )}
+      >
+        {/* font-sans ensures the Cyberpunk 'Outfit' font is applied everywhere */}
+        <body className="min-h-full bg-background text-foreground font-sans">
           {children}
-        </ClerkProvider>
-      </body>
-    </html>
+        </body>
+      </html>
+    </ClerkProvider>
   );
 }
