@@ -9,6 +9,9 @@ import Scheme from "@/lib/database/model/scheme.model";
 import User from "@/lib/database/model/user.model";
 import Enrollment from "@/lib/database/model/enrollment.model";
 
+// 🚀 NEW: Import the action to fetch the custom form
+import { getApplicationForm } from "@/lib/actions/form.actions";
+
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -16,20 +19,21 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import ClaimBenefitButton from "@/components/ClaimBenefitButton";
 import ApplySchemeButton from "@/components/ApplySchemeButton";
 
-// 🚀 FIX 1: Properly type params as a Promise for Next.js 15+
+// Properly type params as a Promise for Next.js 15+
 export default async function SchemeDetailsPage({ params }: { params: Promise<{ id: string }> }) {
   const { userId } = await auth();
   
-  // 🚀 FIX 1: Await the params
+  // Await the params
   const resolvedParams = await params;
   const { id } = resolvedParams;
 
   await connectToDatabase();
   
-  // Use .lean() for faster read performance
-  const [scheme, mongoUser] = await Promise.all([
+  // 🚀 NEW: Fetch scheme, user, AND the custom form template simultaneously
+  const [scheme, mongoUser, formTemplate] = await Promise.all([
     Scheme.findById(id).lean(),
-    User.findOne({ clerkId: userId }).lean()
+    User.findOne({ clerkId: userId }).lean(),
+    getApplicationForm(id)
   ]);
 
   if (!scheme) return notFound();
@@ -143,7 +147,7 @@ export default async function SchemeDetailsPage({ params }: { params: Promise<{ 
                 <div className="flex justify-between text-sm items-center">
                   <span className="text-muted-foreground">Wallet</span>
                   <code className="text-[11px] bg-muted px-2 py-1 rounded">
-                    {/* 🚀 FIX 2: Safely check if mongoUser exists before slicing walletAddress */}
+                    {/* Safely check if mongoUser exists before slicing walletAddress */}
                     {mongoUser?.walletAddress ? `${mongoUser.walletAddress.slice(0,6)}...` : "None"}
                   </code>
                 </div>
@@ -158,6 +162,7 @@ export default async function SchemeDetailsPage({ params }: { params: Promise<{ 
                     citizenId={mongoUser!._id.toString()}
                     schemeId={scheme._id.toString()}
                     walletAddress={mongoUser!.walletAddress}
+                    formTemplate={formTemplate} // 🚀 NEW: Pass the form template here!
                   />
                 ) : enrollment.status === 'PENDING' || !enrollment.isVerifiedOnChain ? (
                   <Button disabled variant="secondary" className="w-full gap-2">
