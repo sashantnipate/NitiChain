@@ -1,15 +1,21 @@
+// For adding custom fonts with other frameworks, see:
+// https://tailwindcss.com/docs/font-family
 import type { Metadata } from "next";
-import { Outfit, Fira_Code } from "next/font/google";
+import { Plus_Jakarta_Sans, Source_Serif_4, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
-import { cn } from "@/lib/utils";
 import { ClerkProvider } from "@clerk/nextjs";
 
-const fontSans = Outfit({
+const fontSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
   variable: "--font-sans",
 });
 
-const fontMono = Fira_Code({
+const fontSerif = Source_Serif_4({
+  subsets: ["latin"],
+  variable: "--font-serif",
+});
+
+const fontMono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
 });
@@ -26,16 +32,10 @@ export default function RootLayout({
 }>) {
   return (
     <ClerkProvider>
-      <html
-        lang="en"
-        className={cn(
-          "h-full antialiased",
-          fontSans.variable,
-          fontMono.variable
-        )}
-      >
-        {/* font-sans ensures the Cyberpunk 'Outfit' font is applied everywhere */}
-        <body className="min-h-full bg-background text-foreground font-sans">
+      <html lang="en" className="h-full">
+        <body
+          className={`${fontSans.variable} ${fontSerif.variable} ${fontMono.variable} antialiased min-h-full bg-background text-foreground font-sans`}
+        >
           {children}
         </body>
       </html>
