@@ -50,19 +50,22 @@ export async function completeOnboarding(params: {
   } catch (error: any) {
     console.error("Onboarding Error:", error);
 
-    // Smarter duplicate key handling
+    // 🚀 We are passing the EXACT raw error message back to the frontend
+    // so your toaster will show you exactly what is failing.
     if (error.code === 11000 && error.keyPattern) {
-      // Find out exactly which unique constraint failed
       const duplicateField = Object.keys(error.keyPattern)[0];
       
-      let errorMessage = "This account is already registered.";
-      if (duplicateField === 'aadhaarNumber') errorMessage = "This Aadhaar number is already registered.";
-      if (duplicateField === 'walletAddress') errorMessage = "This Wallet Address is already connected.";
-      if (duplicateField === 'clerkId') errorMessage = "This user profile is already fully onboarded.";
-
-      return { success: false, error: errorMessage };
+      // Shows exactly which field is causing the E11000 duplicate error
+      return { 
+        success: false, 
+        error: `Database Conflict: The ${duplicateField} is already registered to another user.` 
+      };
     }
 
-    return { success: false, error: "Registration failed due to an unexpected error." };
+    // For all other errors (like validation failures), send the raw message directly to the toaster
+    return { 
+      success: false, 
+      error: `Save Failed: ${error.message || "Unknown server error occurred."}` 
+    };
   }
 }

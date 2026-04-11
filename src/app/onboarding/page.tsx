@@ -20,7 +20,6 @@ export default function OnboardingForm() {
   
   const [wallet, setWallet] = React.useState('');
   const [fullName, setFullName] = React.useState('');
-  // 🚀 FIX: Added state for gender and aadhaar
   const [gender, setGender] = React.useState('');
   const [aadhaar, setAadhaar] = React.useState('');
   const [isWalletLocked, setIsWalletLocked] = React.useState(false);
@@ -68,32 +67,46 @@ export default function OnboardingForm() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     
-    // 🚀 Extra validation before sending
-    if (!wallet) return toast.error("Connect your MetaMask wallet first");
-    if (coords.lat === 0) return toast.error("Please share your GPS location");
-    if (!gender) return toast.error("Please select a gender");
-    if (!aadhaar) return toast.error("Please enter your Aadhaar number");
+    console.log("🚀 [1] BUTTON CLICKED! Current State:", { wallet, fullName, gender, aadhaar, coords });
+
+    // 🚀 JS Validation
+    if (!wallet) return toast.error("Please enter or connect your Web3 Wallet.");
+    if (!wallet.startsWith("0x") || wallet.length !== 42) return toast.error("Please enter a valid 42-character Ethereum address.");
+    if (!fullName) return toast.error("Please enter your Full Name.");
+    if (!gender) return toast.error("Please select a Gender.");
+    if (!aadhaar) return toast.error("Please enter your Government ID.");
+    if (aadhaar.length !== 12) return toast.error("ID number must be exactly 12 digits.");
+    if (!displayAddress) return toast.error("Please enter your address.");
+    if (coords.lat === 0) return toast.error("Please verify your GPS location.");
 
     setLoading(true);
 
-    const result = await completeOnboarding({
-      clerkId: user?.id as string,
-      walletAddress: wallet,
-      fullName: fullName,
-      aadhaarNumber: aadhaar, // Using state directly
-      gender: gender,         // Using state directly
-      displayAddress: displayAddress,
-      lat: coords.lat,
-      lng: coords.lng
-    });
+    try {
+      const result = await completeOnboarding({
+        clerkId: user?.id as string,
+        walletAddress: wallet,
+        fullName: fullName,
+        aadhaarNumber: aadhaar,
+        gender: gender,
+        displayAddress: displayAddress,
+        lat: coords.lat,
+        lng: coords.lng
+      });
 
-    if (result.success) {
-      toast.success("Profile created successfully!");
-      router.push('/');
-    } else {
-      toast.error(result.error || "Something went wrong");
+      console.log("📥 [2] Server Response:", result);
+
+      if (result.success) {
+        toast.success("Profile created successfully!");
+        router.push('/');
+      } else {
+        toast.error(result.error || "Something went wrong.");
+      }
+    } catch (error) {
+      console.error("🔥 Error:", error);
+      toast.error("A critical error occurred.");
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   return (
@@ -109,29 +122,29 @@ export default function OnboardingForm() {
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-6">
             
-            {/* Wallet Section */}
             <div className="space-y-2">
               <Label className="text-sm font-semibold">Web3 Wallet Address</Label>
               <div className="flex gap-3">
+                {/* 🚀 FIX: Unlocked the input field so users can type manually */}
                 <Input 
                   value={wallet} 
-                  placeholder="Connect your wallet..." 
-                  readOnly 
-                  className={`bg-slate-50 cursor-not-allowed ${isWalletLocked ? "text-muted-foreground" : ""}`}
+                  onChange={(e) => setWallet(e.target.value)}
+                  placeholder="Paste 0x address or Connect..." 
+                  readOnly={isWalletLocked} 
+                  className={`font-mono text-sm ${isWalletLocked ? "bg-slate-50 cursor-not-allowed text-muted-foreground" : ""}`}
                 />
                 {!isWalletLocked ? (
-                  <Button type="button" variant="outline" onClick={connectWallet}>
-                    {wallet ? "Connected" : "Connect"}
+                  <Button type="button" variant="outline" onClick={connectWallet} className="shrink-0">
+                    {wallet ? "Connected" : "Connect MetaMask"}
                   </Button>
                 ) : (
-                  <Button type="button" variant="secondary" disabled className="opacity-80">
+                  <Button type="button" variant="secondary" disabled className="opacity-80 shrink-0">
                     Locked 🔒
                   </Button>
                 )}
               </div>
             </div>
 
-            {/* Personal Details */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="fullName">Full Name</Label>
@@ -140,13 +153,11 @@ export default function OnboardingForm() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Official Full Name" 
-                  required 
                 />
               </div>
               <div className="space-y-2">
                 <Label>Gender</Label>
-                {/* 🚀 FIX: Connect onValueChange to React State */}
-                <Select value={gender} onValueChange={setGender} required>
+                <Select value={gender} onValueChange={setGender}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select Gender" />
                   </SelectTrigger>
@@ -166,13 +177,9 @@ export default function OnboardingForm() {
                 value={aadhaar}
                 onChange={(e) => setAadhaar(e.target.value)}
                 placeholder="[ID Redacted]" 
-                minLength={12} 
-                maxLength={12} 
-                required 
               />
             </div>
 
-            {/* Geo-Location Section */}
             <div className="space-y-3 p-4 border rounded-lg bg-slate-50/50">
               <Label className="flex items-center gap-2">
                 Residential Address & Location
@@ -181,12 +188,11 @@ export default function OnboardingForm() {
                 value={displayAddress} 
                 onChange={(e) => setDisplayAddress(e.target.value)} 
                 placeholder="Enter your street address" 
-                required 
               />
               <Button 
                 type="button" 
-                variant="secondary" 
-                className="w-full flex gap-2" 
+                variant={coords.lat !== 0 ? "default" : "secondary"}
+                className={`w-full flex gap-2 ${coords.lat !== 0 ? "bg-blue-600 hover:bg-blue-700" : ""}`}
                 onClick={handleShareLocation}
               >
                 <span>📍</span> {coords.lat !== 0 ? "Location Verified" : "Pin Current GPS Location"}
