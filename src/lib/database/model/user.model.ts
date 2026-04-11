@@ -32,7 +32,7 @@ const UserSchema = new Schema({
   },
 
   role: { type: String, enum: ['CITIZEN', 'ORG_ADMIN'], default: 'CITIZEN' },
-  isVerified: { type: Boolean, default: false }
+  isVerified: { type: Boolean, default: true }
 }, { timestamps: true });
 
 UserSchema.index({ location: "2dsphere" });
