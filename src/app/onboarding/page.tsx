@@ -39,9 +39,9 @@ export default function OnboardingForm() {
 
   const connectWallet = async () => {
     if (isWalletLocked) return;
-    if (typeof window !== "undefined" && window.ethereum) {
+    if (typeof window !== "undefined" && (window as any).ethereum) {
       try {
-        const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+        const accounts = await (window as any).ethereum.request({ method: 'eth_requestAccounts' });
         setWallet(accounts[0]);
         toast.success("Wallet Connected");
       } catch (err) {
